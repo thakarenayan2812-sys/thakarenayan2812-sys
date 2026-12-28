@@ -13,6 +13,8 @@ import urllib.request
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
+import character
+
 USER = "thakarenayan2812-sys"
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "assets"
@@ -24,9 +26,14 @@ SESSION = [  # (command, output lines, text size)
     ("whoami", ["Nayan Thakare"], 72),
     ("cat about.txt", ["Computer Engineering student at VIT Pune.",
                        "I build mobile apps, web apps and hardware."], 32),
-    ("ls skills", ["Python   C      Dart      JavaScript   SQL",
-                   "Flutter  Flask  Firebase  MySQL        ESP32"], 32),
+    ("ls clubs", ["GDG   MLSC   C-Cube"], 32),
+    ("cat looking_for.txt", ["Internships, hackathon teams and people",
+                             "who like building things."], 32),
 ]
+BUBBLES = ["Hi there!", "Pick a disk below"]  # what the character says, in turn
+KEYBOARD = [["Python", "C", "Dart", "JavaScript", "SQL"],
+            ["Flutter", "Flask", "Firebase", "MySQL"],
+            ["HTML", "CSS", "Supabase", "ESP32", "Git"]]
 DISKS = [  # file, name, two lines, built with, body, shade, sticker stripe
     ("arbora", "ARBORA", ("Keeps track of the", "health of city trees"), "Flask, MySQL", "#2f6f5e", "#235548"),
     ("skypointer", "SkyPointer", ("Guides a telescope to", "stars and planets"), "Flutter, ESP32", "#2c4a7c", "#20385f"),
@@ -95,8 +102,42 @@ def save(name, w, h, label, body, defs="", css=""):
 
 
 # ---------------------------------------------------------------- the computer
+def keyboard(t, presses):
+    """Skill keys. `presses` are the moments a letter is typed, shared out between the keys."""
+    top, left, width, gap, out, n = 872, 62, 776, 8, [], 0
+    total = sum(len(r) for r in KEYBOARD)
+
+    def cap(x, y, w, word="", when=(), h=44, top_col="#ece4cf", side="#a5987a"):
+        anim = f' class="kp" style="animation:{",".join(f"press .13s {a:.2f}s" for a in when)}"' if when else ""
+        label = t.line(word, x + (w - len(word) * 28 * ADV) / 2, y + 28, 28, 'fill="#3b3426"') if word else ""
+        return (f'<rect x="{x:g}" y="{y + 4}" width="{w:g}" height="{h}" rx="6" fill="{side}"/>'
+                f'<g{anim}><rect x="{x:g}" y="{y}" width="{w:g}" height="{h - 3}" rx="6" fill="#cbbf9f"/>'
+                f'<rect x="{x + 4:g}" y="{y + 1}" width="{w - 8:g}" height="{h - 11}" rx="5" fill="{top_col}"/>{label}</g>')
+
+    for i in range(12):  # small function keys, the first one orange
+        w = (width - 11 * gap) / 12
+        out.append(cap(left + i * (w + gap), top, w, h=26, **({"top_col": "#e58b3a", "side": "#8f5420"} if i == 0 else {"top_col": "#d6ccb2"})))
+    y = top + 38
+    for r, row in enumerate(KEYBOARD):
+        side = 44 + r * 14  # blank keys at both ends, wider on each row like a real keyboard
+        need = [len(w) * 28 * ADV + 30 for w in row]
+        grow = (width - 2 * side - gap * (len(row) + 1) - sum(need)) / len(row)
+        out.append(cap(left, y, side, top_col="#d6ccb2"))
+        x = left + side + gap
+        for w, word in zip(need, row):
+            out.append(cap(x, y, w + grow, word, presses[(n * 5) % total::total]))
+            x += w + grow + gap
+            n += 1
+        out.append(cap(x, y, side, top_col="#d6ccb2"))
+        y += 54
+    out.append(cap(left + 190, y, width - 380, top_col="#ece4cf"))
+    return (f'<path d="M50 850H850a16 16 0 0 1 16 14l22 252a18 18 0 0 1-18 20H30a18 18 0 0 1-18-20L34 864a16 16 0 0 1 16-14Z" fill="#a99c7b"/>'
+            f'<path d="M50 846H850a16 16 0 0 1 16 14l22 246a18 18 0 0 1-18 20H30a18 18 0 0 1-18-20L34 860a16 16 0 0 1 16-14Z" fill="#dfd5bc" stroke="#8c8064" stroke-width="2"/>'
+            f'<rect x="50" y="862" width="800" height="250" rx="12" fill="#8f8367"/>{"".join(out)}')
+
+
 def computer():
-    t, body, clock, y = Text(), [], 0.9, 128
+    t, body, presses, clock, y = Text(), [], [], 1.4, 122
     x0, size = 104, 32
     cw = size * ADV
 
@@ -107,45 +148,75 @@ def computer():
         body.append(prompt(clock, y))
         clock += 0.45
         start, px = clock, x0 + len(PROMPT) * cw
-        body.append(t.line(cmd, px, y, size, each=lambda i, s=start: f' class="o" style="animation-delay:{s + i * .075:.2f}s"'))
+        body.append(t.line(cmd, px, y, size, each=lambda i, s=start: f' class="o" style="animation-delay:{s + i * .085:.2f}s"'))
         for i in range(len(cmd)):  # the cursor runs ahead of the typing
-            body.append(f'<rect class="k" x="{px + (i + 1) * cw:g}" y="{y - 23}" width="{cw - 1:g}" height="27" style="animation-delay:{start + i * .075:.2f}s"/>')
-        clock += len(cmd) * .075 + .3
-        y += 60 if big > size else 38
+            presses.append(start + i * .085)
+            body.append(f'<rect class="k" x="{px + (i + 1) * cw:g}" y="{y - 23}" width="{cw - 1:g}" height="27" style="animation-delay:{start + i * .085:.2f}s"/>')
+        clock += len(cmd) * .085 + .3
+        y += 58 if big > size else 36
         for ln in lines:
             body.append(t.line(ln, x0, y, big, f'class="o hot" style="animation-delay:{clock:.2f}s"'))
             clock += .12
-            y += 36
+            y += 34
         y += 18
         clock += .45
     body.append(prompt(clock, y))
     body.append(f'<g class="o" style="animation-delay:{clock:.2f}s"><rect class="b" x="{x0 + len(PROMPT) * cw:g}" y="{y - 23}" width="{cw - 1:g}" height="27"/></g>')
 
-    screen = "M88 62 Q450 46 812 62 Q832 64 834 84 Q844 300 834 516 Q832 536 812 538 Q450 554 88 538 Q68 536 66 516 Q56 300 66 84 Q68 64 88 62Z"
-    badge = t.line("DYNAMO 2812", 84, 608, 34, 'fill="#5b5142"')
-    vents = "".join(f'<rect x="{560 + i * 15}" y="588" width="6" height="26" rx="3" fill="#8f8367"/>' for i in range(10))
-    defs = f"""{{G}}<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0d6bd"/><stop offset=".85" stop-color="#cbbf9f"/><stop offset="1" stop-color="#a99c7b"/></linearGradient>
+    screen = "M88 62 Q450 46 812 62 Q832 64 834 84 Q846 330 834 576 Q832 596 812 598 Q450 614 88 598 Q68 596 66 576 Q54 330 66 84 Q68 64 88 62Z"
+    badge = t.line("DYNAMO", 84, 668, 36, 'fill="#5b5142"')
+    vents = "".join(f'<rect x="{560 + i * 15}" y="648" width="6" height="26" rx="3" fill="#8f8367"/>' for i in range(10))
+
+    # speech bubble: text swaps every few seconds
+    bub, bw = [], max(len(b) for b in BUBBLES) * 30 * ADV + 40
+    for i, words in enumerate(BUBBLES):
+        bub.append(f'<g class="say{i + 1}">' + t.line(words, 640 - bw + (bw - len(words) * 30 * ADV) / 2, 78, 30, 'fill="#29241c"') + "</g>")
+    bx = 640 - bw
+    bubble = (f'<g class="o" style="animation-delay:.8s"><path d="M{bx + 10:g} 44H630a10 10 0 0 1 10 10v12l22 12-22 6v4a10 10 0 0 1-10 10H{bx + 10:g}a10 10 0 0 1-10-10V54a10 10 0 0 1 10-10Z" '
+              f'fill="#f4f0e4" stroke="#8c8064" stroke-width="2"/>{"".join(bub)}</g>')
+    person = f'<g transform="translate(680 26)">{character.waving(5, "sit")}</g>'
+
+    keys_art = keyboard(t, presses)
+    defs = f"""{t.defs()}<linearGradient id="case" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e0d6bd"/><stop offset=".85" stop-color="#cbbf9f"/><stop offset="1" stop-color="#a99c7b"/></linearGradient>
 <radialGradient id="tube" cx=".5" cy=".45" r=".75"><stop offset="0" stop-color="#3a2208"/><stop offset=".6" stop-color="#1f1204"/><stop offset="1" stop-color="#0c0601"/></radialGradient>
 <linearGradient id="glare" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".13"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
 <linearGradient id="sweep" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb648" stop-opacity="0"/><stop offset=".7" stop-color="#ffb648" stop-opacity=".08"/><stop offset="1" stop-color="#ffb648" stop-opacity="0"/></linearGradient>
 <pattern id="scan" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="1.5" fill="#000" opacity=".28"/></pattern>
 <clipPath id="glass"><path d="{screen}"/></clipPath>"""
     css = """.o{animation:on .01s linear backwards}@keyframes on{from{opacity:0}to{opacity:1}}
-.k{opacity:0;animation:tick .075s step-end}@keyframes tick{from{opacity:1}to{opacity:0}}
+.k{opacity:0;animation:tick .085s step-end}@keyframes tick{from{opacity:1}to{opacity:0}}
 .b{animation:blink 1.1s step-end infinite}@keyframes blink{50%{opacity:0}}
-.s{animation:roll 7s linear infinite}@keyframes roll{from{transform:translateY(-160px)}to{transform:translateY(560px)}}
+.s{animation:roll 7s linear infinite}@keyframes roll{from{transform:translateY(-160px)}to{transform:translateY(620px)}}
 .p{animation:warm .8s ease-out backwards}@keyframes warm{from{opacity:0}to{opacity:1}}
+@keyframes press{0%,60%{transform:translateY(5px)}}
+.say1{opacity:0;animation:a1 8s step-end infinite}.say2{animation:a2 8s step-end infinite}@keyframes a1{0%{opacity:1}45%{opacity:0}}@keyframes a2{0%{opacity:0}45%{opacity:1}}
 .ink{fill:#ffb648;stroke:#ff8a1c;stroke-opacity:.28;stroke-width:46;paint-order:stroke}.ink rect{stroke:none}.dim{fill:#d08a2e}.hot{fill:#ffd58a}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}.s{display:none}}"""
-    art = f"""<path d="M150 640h600l26 40H124z" fill="#9c9072"/><rect x="104" y="676" width="692" height="16" rx="8" fill="#b9ad8c"/>
-<rect x="14" y="10" width="872" height="636" rx="30" fill="url(#case)"/><rect x="14" y="10" width="872" height="636" rx="30" fill="none" stroke="#8c8064" stroke-width="2"/>
-<rect x="40" y="32" width="820" height="536" rx="34" fill="#b3a683"/><rect x="48" y="40" width="804" height="520" rx="30" fill="#554b38"/>
+""" + character.CSS + "@media (prefers-reduced-motion:reduce){*{animation:none!important}.s{display:none}" + character.STILL + "}"
+    art = f"""<g transform="translate(0 162)"><path d="M150 700h600l22 34H128z" fill="#9c9072"/><rect x="104" y="730" width="692" height="16" rx="8" fill="#b9ad8c"/>
+<rect x="14" y="10" width="872" height="696" rx="30" fill="url(#case)"/><rect x="14" y="10" width="872" height="696" rx="30" fill="none" stroke="#8c8064" stroke-width="2"/>
+<rect x="40" y="32" width="820" height="596" rx="34" fill="#b3a683"/><rect x="48" y="40" width="804" height="580" rx="30" fill="#554b38"/>
 <path d="{screen}" fill="url(#tube)" stroke="#120b03" stroke-width="5"/>
-<g clip-path="url(#glass)"><g class="ink p">{"".join(body)}</g><rect class="s" y="0" width="900" height="150" fill="url(#sweep)"/><rect width="900" height="600" fill="url(#scan)"/><path d="{screen}" fill="url(#glare)"/></g>
-{badge}{vents}<circle cx="800" cy="601" r="20" fill="#a99c7b" stroke="#8c8064" stroke-width="2"/><rect x="797" y="584" width="6" height="16" rx="3" fill="#5b5142"/>
-<circle cx="746" cy="601" r="9" fill="#ff9d2e" opacity=".3"/><circle cx="746" cy="601" r="5" fill="#ffa93f"/>"""
-    label = "An old amber computer screen. " + " ".join(" ".join(" ".join(l).split()) for _, l, _ in SESSION)
-    save("computer.svg", 900, 696, label, art, defs.replace("{G}", t.defs()), css)
+<g clip-path="url(#glass)"><g class="ink p">{"".join(body)}</g><rect class="s" y="0" width="900" height="150" fill="url(#sweep)"/><rect width="900" height="660" fill="url(#scan)"/><path d="{screen}" fill="url(#glare)"/></g>
+{badge}{vents}<circle cx="800" cy="661" r="20" fill="#a99c7b" stroke="#8c8064" stroke-width="2"/><rect x="797" y="644" width="6" height="16" rx="3" fill="#5b5142"/>
+<circle cx="746" cy="661" r="9" fill="#ff9d2e" opacity=".3"/><circle cx="746" cy="661" r="5" fill="#ffa93f"/></g>
+<g transform="translate(0 82)">{keys_art}</g>{bubble}{person}"""
+    label = ("A pixel Nayan waves from the top of an old amber computer. The screen reads: "
+             + " ".join(" ".join(" ".join(l).split()) for _, l, _ in SESSION)
+             + " The keyboard shows his skills: " + ", ".join(k for r in KEYBOARD for k in r) + ".")
+    save("computer.svg", 900, 1226, label, art, defs, css)
+
+
+def walker():
+    css = (character.CSS + ".go{animation:go 15s linear -4s infinite}@keyframes go{from{transform:translateX(-120px)}to{transform:translateX(900px)}}"
+           "@media (prefers-reduced-motion:reduce){*{animation:none!important}.go{transform:translateX(380px)}" + character.STILL + "}")
+    art = (f'<path d="M10 143H850" stroke="#8c8064" stroke-width="4" stroke-dasharray="4 8"/>'
+           f'<g class="go"><g transform="translate(0 10)">{character.walking(4)}</g></g>')
+    save("walk.svg", 860, 150, "Pixel Nayan walks past carrying a floppy disk", art, "", css)
+
+
+def wave():
+    css = character.CSS + "@media (prefers-reduced-motion:reduce){*{animation:none!important}" + character.STILL + "}"
+    save("wave.svg", 92, 146, "Pixel Nayan waving goodbye", f'<g transform="translate(9 5)">{character.waving(4, "stand")}</g>', "", css)
 
 
 # ---------------------------------------------------------------- floppy disks
@@ -228,7 +299,9 @@ def printout(rows, now):
 if __name__ == "__main__":
     if "--daily" not in sys.argv:
         computer()
+        walker()
         disks()
         keys()
+        wave()
     if "--no-network" not in sys.argv:
         printout(latest_work(), datetime.now(IST))

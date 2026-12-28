@@ -1,5 +1,9 @@
 <p align="center">
-  <img src="assets/computer.svg" width="820" alt="An old amber computer screen typing: Nayan Thakare. Computer Engineering student at VIT Pune. I build mobile apps, web apps and hardware.">
+  <img src="assets/computer.svg" width="780" alt="A pixel Nayan waves from the top of an old computer. The screen says: Nayan Thakare. Computer Engineering student at VIT Pune. I build mobile apps, web apps and hardware. Clubs: GDG, MLSC and C-Cube. Looking for internships, hackathon teams and people who like building things. The keyboard shows his skills: Python, C, Dart, JavaScript, SQL, Flutter, Flask, Firebase, MySQL, HTML, CSS, Supabase, ESP32 and Git.">
+</p>
+
+<p align="center">
+  <img src="assets/walk.svg" width="820" alt="Pixel Nayan walks past carrying a floppy disk">
 </p>
 
 <h3 align="center">Pick a disk to open the project</h3>
@@ -15,6 +19,17 @@
 
 <p align="center">Now building <a href="https://github.com/thakarenayan2812-sys/KHANA-KHABAR">Khana Khabar</a>, a Hindi and English platform for street food vendors and their customers.</p>
 
+<h3 align="center">How I got here</h3>
+
+```text
+nayan@pune:~$ git log --graph
+* Dec 2026   Khana Khabar picked for the Build with Gemini hackathon, GDG Pune
+* Nov 2026   Built ARBORA for my database course
+* Oct 2026   Built Traceline with a team of four for the VCA hackathon
+* Oct 2026   Built my animated portfolio app in Flutter
+* 2025       Started Computer Engineering at VIT Pune
+```
+
 <h3 align="center">Fresh off the printer</h3>
 
 <p align="center">
@@ -23,5 +38,6 @@
 
 <p align="center">
   <a href="https://www.linkedin.com/in/nayan-thakare-395663369/"><img src="assets/key-linkedin.svg" height="60" alt="LinkedIn"></a>
+  <img src="assets/wave.svg" height="110" alt="Pixel Nayan waving goodbye">
   <a href="mailto:thakarenayan2812@gmail.com"><img src="assets/key-email.svg" height="60" alt="Email"></a>
 </p>
